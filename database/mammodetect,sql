@@ -1,0 +1,343 @@
+-- ==========================================
+-- MammoDetect AI - Base de Datos
+-- Sistema de Detección de Cáncer de Mama
+-- ==========================================
+
+-- Crear base de datos
+CREATE DATABASE IF NOT EXISTS mammodetect_db 
+CHARACTER SET utf8mb4 
+COLLATE utf8mb4_unicode_ci;
+
+USE mammodetect_db;
+
+-- ==========================================
+-- 1. TABLA: PACIENTES
+-- ==========================================
+CREATE TABLE pacientes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL,
+    fecha_nacimiento DATE,
+    sexo ENUM('F', 'M', 'O') DEFAULT 'F',
+    email VARCHAR(100),
+    telefono VARCHAR(20),
+    direccion TEXT,
+    historial_medico TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_email (email),
+    INDEX idx_nombre (nombre, apellido)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- 2. TABLA: ANÁLISIS DE MAMOGRAFÍAS
+-- ==========================================
+CREATE TABLE analisis (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    paciente_id INT NOT NULL,
+    imagen_path VARCHAR(255) NOT NULL,
+    imagen_nombre VARCHAR(255),
+    
+    -- Resultados del análisis IA
+    clasificacion ENUM('NORMAL', 'BENIGNO', 'SOSPECHOSO', 'MALIGNO') NOT NULL,
+    confianza DECIMAL(5,2),
+    probabilidad_malignidad DECIMAL(5,2),
+    
+    -- Sistema BI-RADS
+    birads_categoria VARCHAR(10),
+    birads_descripcion VARCHAR(100),
+    
+    -- Densidad mamaria
+    densidad_tipo ENUM('A', 'B', 'C', 'D'),
+    densidad_descripcion VARCHAR(50),
+    
+    -- Hallazgos (JSON para flexibilidad)
+    hallazgos JSON,
+    
+    -- Recomendaciones médicas
+    recomendaciones TEXT,
+    notas_medico TEXT,
+    
+    -- Estado del análisis
+    estado ENUM('PENDIENTE', 'COMPLETADO', 'REVISADO', 'ARCHIVADO') DEFAULT 'COMPLETADO',
+    
+    -- Metadatos
+    fecha_analisis TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    medico_id INT,
+    revisado_por INT,
+    fecha_revision TIMESTAMP NULL,
+    
+    FOREIGN KEY (paciente_id) REFERENCES pacientes(id) ON DELETE CASCADE,
+    INDEX idx_clasificacion (clasificacion),
+    INDEX idx_fecha (fecha_analisis),
+    INDEX idx_paciente (paciente_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- 3. TABLA: HALLAZGOS DETALLADOS (Opcional - normalizada)
+-- ==========================================
+CREATE TABLE hallazgos_detalle (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    analisis_id INT NOT NULL,
+    tipo_hallazgo ENUM('MASA', 'CALCIFICACION', 'DISTORSION', 'ASIMETRIA', 'OTRO'),
+    descripcion VARCHAR(255),
+    severidad ENUM('BAJA', 'MEDIA', 'ALTA'),
+    ubicacion VARCHAR(100),
+    tamanio_mm DECIMAL(6,2),
+    
+    FOREIGN KEY (analisis_id) REFERENCES analisis(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- 4. TABLA: CONVERSACIONES CON IA
+-- ==========================================
+CREATE TABLE conversaciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    paciente_id INT,
+    analisis_id INT,
+    session_id VARCHAR(64),
+    
+    -- Mensaje
+    remitente ENUM('PACIENTE', 'IA') NOT NULL,
+    mensaje TEXT NOT NULL,
+    tipo_mensaje ENUM('TEXTO', 'IMAGEN', 'ARCHIVO') DEFAULT 'TEXTO',
+    
+    -- Si usas API externa
+    api_usada ENUM('LOCAL', 'OPENAI', 'ANTHROPIC', 'GOOGLE') DEFAULT 'LOCAL',
+    tokens_usados INT,
+    
+    -- Metadatos
+    fecha_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    ip_address VARCHAR(45),
+    user_agent VARCHAR(255),
+    
+    FOREIGN KEY (paciente_id) REFERENCES pacientes(id) ON DELETE SET NULL,
+    FOREIGN KEY (analisis_id) REFERENCES analisis(id) ON DELETE SET NULL,
+    INDEX idx_session (session_id),
+    INDEX idx_fecha (fecha_hora)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- 5. TABLA: REPORTES GENERADOS
+-- ==========================================
+CREATE TABLE reportes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    analisis_id INT NOT NULL,
+    paciente_id INT NOT NULL,
+    
+    -- Información del reporte
+    codigo_reporte VARCHAR(50) UNIQUE,
+    tipo_reporte ENUM('COMPLETO', 'RESUMIDO', 'URGENTE') DEFAULT 'COMPLETO',
+    
+    -- Archivo
+    archivo_path VARCHAR(255),
+    archivo_nombre VARCHAR(255),
+    archivo_tamano INT,
+    
+    -- Contenido
+    contenido_html TEXT,
+    contenido_pdf LONGBLOB,
+    
+    -- Estado
+    generado_por INT,
+    fecha_generacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    descargado BOOLEAN DEFAULT FALSE,
+    fecha_descarga TIMESTAMP NULL,
+    
+    FOREIGN KEY (analisis_id) REFERENCES analisis(id) ON DELETE CASCADE,
+    FOREIGN KEY (paciente_id) REFERENCES pacientes(id) ON DELETE CASCADE,
+    INDEX idx_codigo (codigo_reporte)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- 6. TABLA: USUARIOS/MÉDICOS (Para autenticación)
+-- ==========================================
+CREATE TABLE usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    rol ENUM('ADMIN', 'MEDICO', 'TECNICO', 'PACIENTE') DEFAULT 'MEDICO',
+    especialidad VARCHAR(100),
+    licencia_medica VARCHAR(50),
+    telefono VARCHAR(20),
+    activo BOOLEAN DEFAULT TRUE,
+    ultimo_login TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    INDEX idx_email (email),
+    INDEX idx_rol (rol)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- 7. TABLA: CONFIGURACIÓN DEL SISTEMA
+-- ==========================================
+CREATE TABLE configuracion (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    clave VARCHAR(100) UNIQUE NOT NULL,
+    valor TEXT,
+    descripcion VARCHAR(255),
+    tipo ENUM('STRING', 'INT', 'BOOL', 'JSON') DEFAULT 'STRING',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- 8. TABLA: LOGS DE ACTIVIDAD (Seguridad)
+-- ==========================================
+CREATE TABLE logs_actividad (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT,
+    tipo_accion VARCHAR(50),
+    descripcion TEXT,
+    tabla_afectada VARCHAR(50),
+    registro_id INT,
+    ip_address VARCHAR(45),
+    user_agent VARCHAR(255),
+    fecha_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    INDEX idx_usuario (usuario_id),
+    INDEX idx_fecha (fecha_hora),
+    INDEX idx_tipo (tipo_accion)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==========================================
+-- DATOS DE EJEMPLO
+-- ==========================================
+
+-- Usuario médico de prueba (password: admin123)
+INSERT INTO usuarios (nombre, apellido, email, password_hash, rol, especialidad, licencia_medica) VALUES
+('Dr. Carlos', 'Rodríguez', 'crodriguez@hospital.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'MEDICO', 'Oncología Mamaria', 'MED-12345'),
+('Dra. Ana', 'Martínez', 'amartinez@hospital.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'MEDICO', 'Radiología', 'MED-67890'),
+('Admin', 'Sistema', 'admin@mammodetect.ai', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ADMIN', 'Administración de Sistemas', NULL);
+
+-- Pacientes de ejemplo
+INSERT INTO pacientes (nombre, apellido, fecha_nacimiento, sexo, email, telefono, historial_medico) VALUES
+('María', 'González', '1975-03-15', 'F', 'mgonzalez@email.com', '555-0101', 'Antecedente familiar de cáncer de mama (madre). Primera mamografía a los 40 años.'),
+('Laura', 'Fernández', '1982-07-22', 'F', 'lfernandez@email.com', '555-0102', 'Ningún antecedente familiar. Control anual.'),
+('Carmen', 'López', '1968-11-30', 'F', 'clopez@email.com', '555-0103', 'Biopsia previa benigna (2019). Seguimiento cada 6 meses.');
+
+-- Configuración del sistema
+INSERT INTO configuracion (clave, valor, descripcion, tipo) VALUES
+('api_openai_key', '', 'API Key de OpenAI para asistente', 'STRING'),
+('api_anthropic_key', '', 'API Key de Anthropic para asistente', 'STRING'),
+('system_mode', 'DEMO', 'Modo de operación: DEMO o PRODUCTION', 'STRING'),
+('require_auth', 'false', 'Requerir autenticación para usar', 'BOOL'),
+('max_file_size', '52428800', 'Tamaño máximo de archivo en bytes (50MB)', 'INT'),
+('allowed_formats', '["jpg","jpeg","png","dcm"]', 'Formatos permitidos', 'JSON'),
+('institution_name', 'Hospital General', 'Nombre de la institución médica', 'STRING'),
+('institution_logo', '', 'URL del logo institucional', 'STRING');
+
+-- Análisis de ejemplo (relacionado con paciente 1)
+INSERT INTO analisis (
+    paciente_id, 
+    imagen_path, 
+    imagen_nombre,
+    clasificacion, 
+    confianza, 
+    probabilidad_malignidad,
+    birads_categoria,
+    birads_descripcion,
+    densidad_tipo,
+    densidad_descripcion,
+    hallazgos,
+    recomendaciones,
+    estado,
+    medico_id
+) VALUES (
+    1,
+    'uploads/mamografia_001.jpg',
+    'mamografia_001.jpg',
+    'BENIGNO',
+    89.50,
+    15.00,
+    '3',
+    'Probablemente benigno',
+    'C',
+    'Heterogénea densa',
+    '["Microcalcificaciones agrupadas BI-RADS 3", "Masa ovalada con bordes circunscritos", "Sin irrigación vascular anormal"]',
+    'Seguimiento en 6 meses para confirmar estabilidad. Considerar ultrasonido complementario si es necesario.',
+    'COMPLETADO',
+    1
+);
+
+-- ==========================================
+-- VISTAS ÚTILES PARA REPORTES
+-- ==========================================
+
+-- Vista de análisis con información del paciente
+CREATE VIEW vista_analisis_completo AS
+SELECT 
+    a.id as analisis_id,
+    a.fecha_analisis,
+    a.clasificacion,
+    a.confianza,
+    a.birads_categoria,
+    a.estado,
+    p.id as paciente_id,
+    CONCAT(p.nombre, ' ', p.apellido) as paciente_nombre,
+    p.email as paciente_email,
+    CONCAT(u.nombre, ' ', u.apellido) as medico_nombre
+FROM analisis a
+LEFT JOIN pacientes p ON a.paciente_id = p.id
+LEFT JOIN usuarios u ON a.medico_id = u.id;
+
+-- Vista de estadísticas por mes
+CREATE VIEW vista_estadisticas_mensuales AS
+SELECT 
+    DATE_FORMAT(fecha_analisis, '%Y-%m') as mes,
+    COUNT(*) as total_analisis,
+    SUM(CASE WHEN clasificacion = 'NORMAL' THEN 1 ELSE 0 END) as normales,
+    SUM(CASE WHEN clasificacion = 'BENIGNO' THEN 1 ELSE 0 END) as benignos,
+    SUM(CASE WHEN clasificacion IN ('SOSPECHOSO', 'MALIGNO') THEN 1 ELSE 0 END) as sospechosos,
+    AVG(confianza) as confianza_promedio
+FROM analisis
+GROUP BY DATE_FORMAT(fecha_analisis, '%Y-%m');
+
+-- ==========================================
+-- PROCEDIMIENTOS ALMACENADOS (Opcional)
+-- ==========================================
+
+DELIMITER //
+
+-- Procedimiento para obtener historial de paciente
+CREATE PROCEDURE sp_obtener_historial_paciente(IN paciente_id INT)
+BEGIN
+    SELECT 
+        a.*,
+        p.nombre,
+        p.apellido,
+        p.fecha_nacimiento
+    FROM analisis a
+    JOIN pacientes p ON a.paciente_id = p.id
+    WHERE a.paciente_id = paciente_id
+    ORDER BY a.fecha_analisis DESC;
+END //
+
+-- Procedimiento para estadísticas del dashboard
+CREATE PROCEDURE sp_estadisticas_dashboard()
+BEGIN
+    SELECT 
+        (SELECT COUNT(*) FROM pacientes) as total_pacientes,
+        (SELECT COUNT(*) FROM analisis WHERE DATE(fecha_analisis) = CURDATE()) as analisis_hoy,
+        (SELECT COUNT(*) FROM analisis WHERE clasificacion IN ('SOSPECHOSO', 'MALIGNO') AND estado = 'PENDIENTE') as casos_urgentes,
+        (SELECT AVG(confianza) FROM analisis WHERE fecha_analisis >= DATE_SUB(NOW(), INTERVAL 30 DAY)) as precision_promedio;
+END //
+
+DELIMITER ;
+
+-- ==========================================
+-- PERMISOS Y SEGURIDAD
+-- ==========================================
+
+-- Crear usuario de aplicación (restringido)
+CREATE USER IF NOT EXISTS 'mammodetect_app'@'localhost' IDENTIFIED BY 'SecurePass123!';
+
+GRANT SELECT, INSERT, UPDATE ON mammodetect_db.pacientes TO 'mammodetect_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON mammodetect_db.analisis TO 'mammodetect_app'@'localhost';
+GRANT SELECT, INSERT ON mammodetect_db.conversaciones TO 'mammodetect_app'@'localhost';
+GRANT SELECT, INSERT ON mammodetect_db.reportes TO 'mammodetect_app'@'localhost';
+GRANT SELECT ON mammodetect_db.vista_analisis_completo TO 'mammodetect_app'@'localhost';
+GRANT SELECT ON mammodetect_db.vista_estadisticas_mensuales TO 'mammodetect_app'@'localhost';
+
+FLUSH PRIVILEGES;

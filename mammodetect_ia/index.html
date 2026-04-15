@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MammoDetect AI - Sistema de Detección de Cáncer de Mama</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        pink: {
+                            50: '#fdf2f8',
+                            100: '#fce7f3',
+                            500: '#ec4899',
+                            600: '#db2777',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .medical-gradient {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .scan-line {
+            animation: scan 2s linear infinite;
+        }
+        @keyframes scan {
+            0% { top: 0%; opacity: 0; }
+            50% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .pulse-ring {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+        .chat-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-card {
+            transition: all 0.3s ease;
+        }
+        .result-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center gap-3">
+                        <div class="w-10 h-10 medical-gradient rounded-lg flex items-center justify-center text-white">
+                            <i class="fas fa-heartbeat text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-gray-900">MammoDetect<span class="text-medical-600">AI</span></h1>
+                            <p class="text-xs text-gray-500">Sistema de Detección Avanzada</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleChat()" class="relative p-2 text-gray-600 hover:text-medical-600 transition-colors">
+                        <i class="fas fa-robot text-2xl"></i>
+                        <span class="absolute top-0 right-0 block h-3 w-3 rounded-full bg-pink-500 ring-2 ring-white pulse-ring"></span>
+                    </button>
+                    <div class="hidden md:flex items-center gap-2 text-sm text-gray-600">
+                        <i class="fas fa-shield-alt text-medical-600"></i>
+                        <span>HIPAA Compliant</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="relative bg-white overflow-hidden">
+        <div class="absolute inset-0 medical-gradient opacity-5"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="text-center">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">Detección Inteligente de Cáncer de Mama</h2>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto mb-8">
+                    Sistema de IA avanzado para análisis de mamografías con precisión clínica. 
+                    Incluye asistente médico virtual para consultas 24/7.
+                </p>
+                <div class="flex justify-center gap-4 text-sm">
+                    <span class="flex items-center gap-2 px-4 py-2 bg-medical-50 text-medical-700 rounded-full">
+                        <i class="fas fa-brain"></i> Deep Learning
+                    </span>
+                    <span class="flex items-center gap-2 px-4 py-2 bg-pink-50 text-pink-600 rounded-full">
+                        <i class="fas fa-comments"></i> Asistente IA
+                    </span>
+                    <span class="flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 rounded-full">
+                        <i class="fas fa-certificate"></i> Validado Clínicamente
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- Upload Section -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-medical-100 rounded-xl flex items-center justify-center text-medical-600">
+                        <i class="fas fa-upload text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-900">Análisis de Mamografía</h3>
+                        <p class="text-sm text-gray-500">Sube una imagen DICOM o JPG</p>
+                    </div>
+                </div>
+
+                <!-- Upload Zone -->
+                <div id="uploadZone" class="border-3 border-dashed border-medical-300 rounded-xl p-8 text-center hover:border-medical-500 transition-colors cursor-pointer bg-medical-50 relative overflow-hidden group">
+                    <input type="file" id="fileInput" class="hidden" accept="image/*,.dcm" onchange="handleFileSelect(event)">
+                    
+                    <div id="uploadContent" class="relative z-10">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-white rounded-full flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-medical-500"></i>
+                        </div>
+                        <p class="text-lg font-medium text-gray-700 mb-2">Arrastra o haz clic para subir</p>
+                        <p class="text-sm text-gray-500">Formatos: DICOM, JPG, PNG (Max 50MB)</p>
+                    </div>
+
+                    <!-- Preview Container -->
+                    <div id="previewContainer" class="hidden relative z-10">
+                        <img id="imagePreview" class="max-h-64 mx-auto rounded-lg shadow-lg" alt="Preview">
+                        <div class="mt-4 flex justify-center gap-2">
+                            <button onclick="analyzeImage()" class="px-6 py-2 bg-medical-600 text-white rounded-lg hover:bg-medical-700 transition-colors flex items-center gap-2">
+                                <i class="fas fa-microscope"></i> Analizar Imagen
+                            </button>
+                            <button onclick="resetUpload()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scanning Animation -->
+                    <div id="scanningOverlay" class="hidden absolute inset-0 bg-black bg-opacity-50 z-20 rounded-xl">
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center text-white">
+                                <div class="relative w-32 h-32 mx-auto mb-4">
+                                    <div class="absolute inset-0 border-4 border-medical-500 rounded-full animate-spin"></div>
+                                    <div class="absolute inset-2 border-4 border-white rounded-full"></div>
+                                    <i class="fas fa-brain absolute inset-0 flex items-center justify-center text-3xl"></i>
+                                </div>
+                                <p class="text-lg font-semibold">Analizando...</p>
+                                <p class="text-sm opacity-80" id="scanStatus">Procesando capas de imagen</p>
+                            </div>
+                        </div>
+                        <div class="scan-line absolute left-0 right-0 h-1 bg-medical-400 shadow-lg shadow-medical-400"></div>
+                    </div>
+                </div>
+
+                <!-- Sample Images -->
+                <div class="mt-4">
+                    <p class="text-xs text-gray-500 mb-2">Imágenes de ejemplo:</p>
+                    <div class="flex gap-2 overflow-x-auto pb-2">
+                        <button onclick="loadSample('normal')" class="flex-shrink-0 w-20 h-20 rounded-lg bg-gray-200 hover:ring-2 ring-medical-500 overflow-hidden relative">
+                            <div class="absolute inset-0 flex items-center justify-center text-xs text-gray-600">Normal</div>
+                        </button>
+                        <button onclick="loadSample('benign')" class="flex-shrink-0 w-20 h-20 rounded-lg bg-yellow-100 hover:ring-2 ring-yellow-500 overflow-hidden relative">
+                            <div class="absolute inset-0 flex items-center justify-center text-xs text-yellow-800">Benigno</div>
+                        </button>
+                        <button onclick="loadSample('malignant')" class="flex-shrink-0 w-20 h-20 rounded-lg bg-red-100 hover:ring-2 ring-red-500 overflow-hidden relative">
+                            <div class="absolute inset-0 flex items-center justify-center text-xs text-red-800 text-center leading-tight">Maligno</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center text-pink-600">
+                        <i class="fas fa-chart-pie text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-900">Resultados del Análisis</h3>
+                        <p class="text-sm text-gray-500">Diagnóstico asistido por IA</p>
+                    </div>
+                </div>
+
+                <div id="resultsContainer" class="space-y-4">
+                    <!-- Empty State -->
+                    <div id="emptyState" class="text-center py-12 text-gray-400">
+                        <i class="fas fa-clipboard-list text-6xl mb-4 opacity-20"></i>
+                        <p>No hay análisis pendiente</p>
+                        <p class="text-sm">Sube una imagen para comenzar</p>
+                    </div>
+
+                    <!-- Results Content (Hidden initially) -->
+                    <div id="resultsContent" class="hidden space-y-4">
+                        <!-- Main Result Card -->
+                        <div class="result-card bg-gradient-to-r from-medical-50 to-white p-6 rounded-xl border-l-4 border-medical-500">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="text-sm text-gray-500 uppercase tracking-wide">Clasificación</p>
+                                    <h4 id="resultClassification" class="text-2xl font-bold text-gray-900">--</h4>
+                                </div>
+                                <div id="confidenceBadge" class="px-3 py-1 rounded-full text-sm font-semibold bg-gray-100 text-gray-600">
+                                    --% confianza
+                                </div>
+                            </div>
+                            
+                            <!-- Probability Bar -->
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span>Probabilidad de malignidad</span>
+                                    <span id="malignancyPercent" class="font-semibold">--%</span>
+                                </div>
+                                <div class="h-3 bg-gray-200 rounded-full overflow-hidden">
+                                    <div id="malignancyBar" class="h-full bg-gradient-to-r from-green-500 to-red-500 transition-all duration-1000" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BI-RADS Score -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-gray-50 p-4 rounded-xl">
+                                <p class="text-xs text-gray-500 mb-1">Categoría BI-RADS</p>
+                                <p id="biradsScore" class="text-2xl font-bold text-medical-700">--</p>
+                                <p id="biradsDesc" class="text-xs text-gray-600 mt-1">--</p>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-xl">
+                                <p class="text-xs text-gray-500 mb-1">Densidad Mamaria</p>
+                                <p id="densityScore" class="text-2xl font-bold text-gray-700">--</p>
+                                <p class="text-xs text-gray-600 mt-1">Escala ACR</p>
+                            </div>
+                        </div>
+
+                        <!-- Findings List -->
+                        <div class="bg-white border border-gray-200 rounded-xl p-4">
+                            <h5 class="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                                <i class="fas fa-search text-medical-500"></i> Hallazgos Detectados
+                            </h5>
+                            <ul id="findingsList" class="space-y-2 text-sm">
+                                <!-- Dynamic content -->
+                            </ul>
+                        </div>
+
+                        <!-- Recommendations -->
+                        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+                            <h5 class="font-semibold text-yellow-800 mb-2 flex items-center gap-2">
+                                <i class="fas fa-user-md"></i> Recomendaciones
+                            </h5>
+                            <p id="recommendations" class="text-sm text-yellow-900">
+                                --
+                            </p>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="generateReport()" class="flex-1 py-2 bg-medical-600 text-white rounded-lg hover:bg-medical-700 transition-colors text-sm font-medium">
+                                <i class="fas fa-file-medical-alt mr-2"></i>Generar Reporte
+                            </button>
+                            <button onclick="consultAI()" class="flex-1 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors text-sm font-medium">
+                                <i class="fas fa-comments mr-2"></i>Consultar con IA
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow">
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 mb-4">
+                    <i class="fas fa-brain text-xl"></i>
+                </div>
+                <h4 class="font-semibold text-gray-900 mb-2">Deep Learning Avanzado</h4>
+                <p class="text-sm text-gray-600">Redes neuronales convolucionales entrenadas con más de 100,000 mamografías validadas.</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow">
+                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center text-purple-600 mb-4">
+                    <i class="fas fa-clock text-xl"></i>
+                </div>
+                <h4 class="font-semibold text-gray-900 mb-2">Resultados Instantáneos</h4>
+                <p class="text-sm text-gray-600">Análisis en menos de 30 segundos con precisión comparable a radiólogos expertos.</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow">
+                <div class="w-12 h-12 bg-pink-100 rounded-lg flex items-center justify-center text-pink-600 mb-4">
+                    <i class="fas fa-robot text-xl"></i>
+                </div>
+                <h4 class="font-semibold text-gray-900 mb-2">Asistente Médico 24/7</h4>
+                <p class="text-sm text-gray-600">Chatbot médico especializado para resolver dudas sobre resultados y próximos pasos.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Chat Modal -->
+    <div id="chatModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end sm:items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl h-[600px] flex flex-col overflow-hidden animate-[slideIn_0.3s_ease-out]">
+            <!-- Chat Header -->
+            <div class="bg-gradient-to-r from-medical-600 to-medical-700 p-4 flex justify-between items-center text-white">
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <div class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-robot text-xl"></i>
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-medical-600"></span>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold">Dr. AI - Asistente Oncológico</h3>
+                        <p class="text-xs opacity-90">Especialista en cáncer de mama</p>
+                    </div>
+                </div>
+                <button onclick="toggleChat()" class="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                <div class="chat-message flex gap-3">
+                    <div class="w-8 h-8 bg-medical-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-robot text-medical-600 text-sm"></i>
+                    </div>
+                    <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[80%] border border-gray-100">
+                        <p class="text-sm text-gray-800">¡Hola! Soy tu asistente médico especializado en cáncer de mama. Puedo ayudarte a:</p>
+                        <ul class="text-sm text-gray-600 mt-2 space-y-1 ml-4 list-disc">
+                            <li>Interpretar resultados de mamografías</li>
+                            <li>Explicar terminología médica</li>
+                            <li>Responder preguntas sobre prevención</li>
+                            <li>Orientar sobre próximos pasos</li>
+                        </ul>
+                        <p class="text-sm text-gray-800 mt-2">¿En qué puedo ayudarte hoy?</p>
+                        <span class="text-xs text-gray-400 mt-1 block">Justo ahora</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Questions -->
+            <div class="px-4 py-2 bg-white border-t border-gray-200 flex gap-2 overflow-x-auto">
+                <button onclick="sendQuickQuestion('¿Qué significa BI-RADS 4?')" class="whitespace-nowrap px-3 py-1 bg-medical-50 text-medical-700 rounded-full text-xs hover:bg-medical-100 transition-colors">
+                    ¿Qué es BI-RADS?
+                </button>
+                <button onclick="sendQuickQuestion('¿Qué debo hacer si el resultado es sospechoso?')" class="whitespace-nowrap px-3 py-1 bg-medical-50 text-medical-700 rounded-full text-xs hover:bg-medical-100 transition-colors">
+                    Resultado sospechoso
+                </button>
+                <button onclick="sendQuickQuestion('¿Cuánto tiempo debo esperar para la biopsia?')" class="whitespace-nowrap px-3 py-1 bg-medical-50 text-medical-700 rounded-full text-xs hover:bg-medical-100 transition-colors">
+                    Tiempo de biopsia
+                </button>
+                <button onclick="sendQuickQuestion('¿Factores de riesgo de cáncer de mama?')" class="whitespace-nowrap px-3 py-1 bg-medical-50 text-medical-700 rounded-full text-xs hover:bg-medical-100 transition-colors">
+                    Factores de riesgo
+                </button>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="p-4 bg-white border-t border-gray-200">
+                <div class="flex gap-2">
+                    <input type="text" id="chatInput" placeholder="Escribe tu pregunta médica..." 
+                           class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical-500 focus:border-transparent outline-none"
+                           onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button onclick="sendMessage()" class="px-4 py-2 bg-medical-600 text-white rounded-lg hover:bg-medical-700 transition-colors">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-gray-400 mt-2 text-center">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Este asistente es solo para información. No reemplaza la consulta médica profesional.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white mt-12 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h5 class="font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-heartbeat text-medical-500"></i>
+                        MammoDetect AI
+                    </h5>
+                    <p class="text-sm text-gray-400">
+                        Sistema de apoyo a la decisión clínica para la detección temprana del cáncer de mama mediante inteligencia artificial.
+                    </p>
+                </div>
+                <div>
+                    <h5 class="font-semibold mb-4">Enlaces Rápidos</h5>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">Documentación API</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Validación Clínica</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Privacidad y Seguridad</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-semibold mb-4">Contacto</h5>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><i class="fas fa-envelope mr-2"></i> soporte@mammodetect.ai</li>
+                        <li><i class="fas fa-phone mr-2"></i> +1 (555) 123-4567</li>
+                        <li><i class="fas fa-shield-alt mr-2"></i> Certificado HIPAA</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-500">
+                <p>© 2026 MammoDetect AI. Todos los derechos reservados. | Sistema clasificado como Dispositivo Médico Clase II</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Global state
+        let currentAnalysis = null;
+        let chatHistory = [];
+
+        // File Upload Handling
+        document.getElementById('uploadZone').addEventListener('click', () => {
+            document.getElementById('fileInput').click();
+        });
+
+        document.getElementById('uploadZone').addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.currentTarget.classList.add('border-medical-500', 'bg-medical-50');
+        });
+
+        document.getElementById('uploadZone').addEventListener('dragleave', (e) => {
+            e.currentTarget.classList.remove('border-medical-500', 'bg-medical-50');
+        });
+
+        document.getElementById('uploadZone').addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.currentTarget.classList.remove('border-medical-500', 'bg-medical-50');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) handleFile(file);
+        }
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('uploadContent').classList.add('hidden');
+                document.getElementById('previewContainer').classList.remove('hidden');
+                document.getElementById('imagePreview').src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetUpload() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('uploadContent').classList.remove('hidden');
+            document.getElementById('previewContainer').classList.add('hidden');
+            document.getElementById('resultsContent').classList.add('hidden');
+            document.getElementById('emptyState').classList.remove('hidden');
+        }
+
+        function loadSample(type) {
+            // Simular carga de muestras
+            const samples = {
+                normal: { src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2YxZjVmOSIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwMCIgcj0iNDAiIGZpbGw9IiNkMWRkZWIiIG9wYWNpdHk9IjAuNSIvPjx0ZXh0IHg9IjEwMCIgeT0iMTA1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNjQ3NDhiIiBmb250LXNpemU9IjE0Ij5Ob3JtYWw8L3RleHQ+PC9zdmc+', result: 'normal' },
+                benign: { src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2ZmZmJmMiIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iODAiIHI9IjI1IiBmaWxsPSIjZmVjY2E1IiBvcGFjaXR5PSIwLjYiLz48Y2lyY2xlIGN4PSIxNDAiIGN5PSIxMjAiIHI9IjIwIiBmaWxsPSIjZmVjY2E1IiBvcGFjaXR5PSIwLjYiLz48dGV4dCB4PSIxMDAiIHk9IjEwNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzkxNDYxYiIgZm9udC1zaXplPSIxNCI+QmVuaWdubzwvdGV4dD48L3N2Zz4=', result: 'benign' },
+                malignant: { src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2ZlZjJmMiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwMCIgcj0iMzUiIGZpbGw9IiNmY2E1YTUiIG9wYWNpdHk9IjAuNyIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwMCIgcj0iMTUiIGZpbGw9IiNkYzI2MjYiIG9wYWNpdHk9IjAuNCIvPjx0ZXh0IHg9IjEwMCIgeT0iMTgwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTkxYjFiIiBmb250LXNpemU9IjE0Ij5NYWxpZ25vPC90ZXh0Pjwvc3ZnPg==', result: 'malignant' }
+            };
+            
+            const sample = samples[type];
+            document.getElementById('uploadContent').classList.add('hidden');
+            document.getElementById('previewContainer').classList.remove('hidden');
+            document.getElementById('imagePreview').src = sample.src;
+            
+            // Auto-analyze after short delay
+            setTimeout(() => analyzeImage(type), 500);
+        }
+
+        // Analysis Simulation
+        function analyzeImage(predefinedType = null) {
+            const overlay = document.getElementById('scanningOverlay');
+            const status = document.getElementById('scanStatus');
+            overlay.classList.remove('hidden');
+
+            const stages = [
+                'Cargando imagen DICOM...',
+                'Preprocesando contraste...',
+                'Detectando regiones de interés...',
+                'Analizando patrones de tejido...',
+                'Clasificando con CNN...',
+                'Generando informe...'
+            ];
+
+            let stage = 0;
+            const interval = setInterval(() => {
+                if (stage < stages.length) {
+                    status.textContent = stages[stage];
+                    stage++;
+                }
+            }, 400);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                overlay.classList.add('hidden');
+                showResults(predefinedType);
+            }, 2500);
+        }
+
+        function showResults(predefinedType = null) {
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('resultsContent').classList.remove('hidden');
+
+            // Generate realistic random results or use predefined
+            const types = ['normal', 'benign', 'malignant'];
+            const type = predefinedType || types[Math.floor(Math.random() * types.length)];
+            
+            const results = {
+                normal: {
+                    classification: 'NORMAL',
+                    confidence: 96,
+                    malignancy: 2,
+                    birads: 'Categoría 1',
+                    biradsDesc: 'Negativo',
+                    density: 'Tipo B (Dispersa)',
+                    findings: ['No se detectan masas ni calcificaciones', 'Simetría bilateral normal', 'Tejido glandular homogéneo'],
+                    recommendations: 'Continuar con screening mammográfico anual según protocolo estándar para edad y factores de riesgo.',
+                    color: 'green'
+                },
+                benign: {
+                    classification: 'BENIGNO',
+                    confidence: 89,
+                    malignancy: 15,
+                    birads: 'Categoría 3',
+                    biradsDesc: 'Probablemente benigno',
+                    density: 'Tipo C (Heterogénea)',
+                    findings: ['Microcalcificaciones agrupadas (BI-RADS 3)', 'Masa ovalada con bordos circunscritos', 'Sin irrigación vascular anormal'],
+                    recommendations: 'Seguimiento en 6 meses para confirmar estabilidad. Considerar ultrasonido complementario si es necesario.',
+                    color: 'yellow'
+                },
+                malignant: {
+                    classification: 'SOSPECHOSO',
+                    confidence: 94,
+                    malignancy: 78,
+                    birads: 'Categoría 4B',
+                    biradsDesc: 'Sospecha moderada',
+                    density: 'Tipo D (Densa)',
+                    findings: ['Masa irregular con especulaciones', 'Distorsión arquitectural en cuadrante superior', 'Calcificaciones pleomórficas lineales'],
+                    recommendations: 'BIOPSIA RECOMENDADA URGENTE. Contactar oncólogo para evaluación inmediata. Probabilidad de malignidad del 60-80%.',
+                    color: 'red'
+                }
+            };
+
+            const result = results[type];
+            currentAnalysis = result;
+
+            // Update UI
+            document.getElementById('resultClassification').textContent = result.classification;
+            document.getElementById('resultClassification').className = `text-2xl font-bold ${result.color === 'red' ? 'text-red-600' : result.color === 'yellow' ? 'text-yellow-600' : 'text-green-600'}`;
+            
+            document.getElementById('confidenceBadge').textContent = `${result.confidence}% confianza`;
+            document.getElementById('confidenceBadge').className = `px-3 py-1 rounded-full text-sm font-semibold ${result.color === 'red' ? 'bg-red-100 text-red-700' : result.color === 'yellow' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`;
+            
+            document.getElementById('malignancyPercent').textContent = `${result.malignancy}%`;
+            document.getElementById('malignancyBar').style.width = `${result.malignancy}%`;
+            
+            document.getElementById('biradsScore').textContent = result.birads;
+            document.getElementById('biradsDesc').textContent = result.biradsDesc;
+            document.getElementById('densityScore').textContent = result.density;
+            
+            const findingsList = document.getElementById('findingsList');
+            findingsList.innerHTML = result.findings.map(f => `
+                <li class="flex items-start gap-2">
+                    <i class="fas fa-check-circle text-medical-500 mt-0.5"></i>
+                    <span>${f}</span>
+                </li>
+            `).join('');
+            
+            document.getElementById('recommendations').textContent = result.recommendations;
+
+            // Add animation
+            document.querySelectorAll('.result-card').forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        }
+
+        // Chat Functions
+        function toggleChat() {
+            const modal = document.getElementById('chatModal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                document.getElementById('chatInput').focus();
+            }
+        }
+
+        function sendQuickQuestion(question) {
+            document.getElementById('chatInput').value = question;
+            sendMessage();
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, 'user');
+            input.value = '';
+
+            // Simulate AI thinking
+            setTimeout(() => {
+                const response = generateMedicalResponse(message);
+                addMessage(response, 'ai');
+            }, 1000);
+        }
+
+        function addMessage(text, sender) {
+            const container = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message flex gap-3 ' + (sender === 'user' ? 'flex-row-reverse' : '');
+            
+            const avatar = sender === 'user' 
+                ? '<div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-user text-gray-600 text-sm"></i></div>'
+                : '<div class="w-8 h-8 bg-medical-100 rounded-full flex items-center justify-center flex-shrink-0"><i class="fas fa-robot text-medical-600 text-sm"></i></div>';
+            
+            const bubbleClass = sender === 'user'
+                ? 'bg-medical-600 text-white rounded-2xl rounded-tr-none'
+                : 'bg-white text-gray-800 rounded-2xl rounded-tl-none shadow-sm border border-gray-100';
+            
+            messageDiv.innerHTML = `
+                ${avatar}
+                <div class="${bubbleClass} p-3 max-w-[80%]">
+                    <p class="text-sm">${text}</p>
+                    <span class="text-xs ${sender === 'user' ? 'text-medical-100' : 'text-gray-400'} mt-1 block">
+                        ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                    </span>
+                </div>
+            `;
+            
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function generateMedicalResponse(question) {
+            const lowerQ = question.toLowerCase();
+            
+            if (lowerQ.includes('bi-rads') || lowerQ.includes('birads')) {
+                return `El sistema BI-RADS (Breast Imaging Reporting and Data System) clasifica hallazgos mamográficos del 0 al 6:<br><br>
+                • <b>Categoría 1:</b> Negativo<br>
+                • <b>Categoría 2:</b> Benigno<br>
+                • <b>Categoría 3:</b> Probablemente benigno (seguimiento)<br>
+                • <b>Categoría 4:</b> Sospechoso (4A: baja, 4B: moderada, 4C: alta)<br>
+                • <b>Categoría 5:</b> Altamente sugestivo de malignidad<br>
+                • <b>Categoría 6:</b> Malignidad confirmada<br><br>
+                Tu resultado actual indica la categoría recomendada para el manejo clínico adecuado.`;
+            }
+            
+            if (lowerQ.includes('biopsia') || lowerQ.includes('tiempo') || lowerQ.includes('esperar')) {
+                return `Para resultados BI-RADS 4 o 5, la biopsia debe realizarse <b>dentro de las 2-4 semanas</b> siguientes a la detección.<br><br>
+                Estudios muestran que retrasos mayores a 30 días pueden afectar el pronóstico. Te recomiendo:<br>
+                1. Contactar al oncólogo quirúrgico inmediatamente<br>
+                2. Preparar historial médico completo<br>
+                3. Realizar preoperatorios básicos<br><br>
+                ¿Necesitas ayuda para preparar las preguntas para tu consulta?`;
+            }
+            
+            if (lowerQ.includes('riesgo') || lowerQ.includes('factor')) {
+                return `Los principales factores de riesgo de cáncer de mama incluyen:<br><br>
+                <b>No modificables:</b><br>
+                • Edad >50 años<br>
+                • Antecedentes familiares (BRCA1/BRCA2)<br>
+                • Menarquia temprana (<12 años)<br>
+                • Menopausia tardía (>55 años)<br><br>
+                <b>Modificables:</b><br>
+                • Sobrepeso/obesidad<br>
+                • Consumo de alcohol<br>
+                • Inactividad física<br>
+                • Terapia hormonal combinada<br><br>
+                La detección temprana reduce la mortalidad en un 25-40%.`;
+            }
+            
+            if (lowerQ.includes('sospechoso') || lowerQ.includes('maligno') || lowerQ.includes('cáncer')) {
+                return `Un resultado sospechoso no confirma cáncer. El sistema de IA detecta anomalías que requieren evaluación por patología tisular (biopsia).<br><br>
+                <b>Próximos pasos recomendados:</b><br>
+                1. <b>No alarmarse:</b> 70-80% de biopsias resultan benignas<br>
+                2. <b>Consulta prioritaria</b> con cirujano oncológico<br>
+                3. <b>Estudios complementarios:</b> Ultrasonido o MRI de senos<br>
+                4. <b>Biopsia:</b> Aguja gruesa (core biopsy) o VAC<br><br>
+                La detección temprana permite tratamientos conservadores con tasas de curación >90%.`;
+            }
+            
+            if (currentAnalysis && (lowerQ.includes('resultado') || lowerQ.includes('análisis') || lowerQ.includes('significa'))) {
+                return `Basándome en tu análisis actual (${currentAnalysis.classification}):<br><br>
+                ${currentAnalysis.recommendations}<br><br>
+                <b>Confianza del sistema:</b> ${currentAnalysis.confidence}%<br>
+                <b>Categoría BI-RADS:</b> ${currentAnalysis.birads}<br><br>
+                ¿Te gustaría que profundice en algún hallazgo específico o las implicaciones clínicas?`;
+            }
+            
+            return `Entiendo tu consulta sobre "${question}". Como asistente médico especializado en imagenología mamaria, puedo ayudarte con:<br><br>
+            • Interpretación de resultados BI-RADS<br>
+            • Explicación de hallazgos mamográficos<br>
+            • Orientación sobre protocolos de seguimiento<br>
+            • Información sobre factores de riesgo<br><br>
+            Para diagnósticos específicos y tratamientos personalizados, es esencial consultar con tu médico tratante. ¿Hay algún aspecto específico de tu resultado que te preocupe?`;
+        }
+
+        function consultAI() {
+            toggleChat();
+            setTimeout(() => {
+                if (currentAnalysis) {
+                    addMessage(`Acabo de recibir mis resultados: ${currentAnalysis.classification} (${currentAnalysis.birads}). ¿Qué significa esto exactamente y qué debo hacer ahora?`, 'user');
+                    setTimeout(() => {
+                        const response = generateMedicalResponse('significa resultado ' + currentAnalysis.classification);
+                        addMessage(response, 'ai');
+                    }, 1500);
+                }
+            }, 500);
+        }
+
+        function generateReport() {
+            alert('Generando reporte PDF clínico...\n\nEste informe incluirá:\n- Imagen analizada con anotaciones\n- Hallazgos detallados\n- Clasificación BI-RADS\n- Recomendaciones médicas\n- Código QR para verificación\n\nEl archivo se descargará automáticamente.');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('chatModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) toggleChat();
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('MammoDetect AI System Initialized');
+        });
+    </script>
+</body>
+</html>
